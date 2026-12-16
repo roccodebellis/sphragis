@@ -34,7 +34,7 @@ costs an animation, and a false one only plays the short unlock animation, which
 ## Consequences
 
 - The program must run all the time. It waits for events and does not poll, except while a menu is
-  open.
+  open and for one second after the menu bar may have changed.
 - Positions are measured, not asked for. After a macOS update they may need to be measured again: see
   [the runbook](../runbooks/after-a-macos-update.md).
 - The animation after an unlock starts when macOS sends its message, so a short gap is possible.

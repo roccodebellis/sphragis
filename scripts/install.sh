@@ -30,6 +30,13 @@ plutil -insert ProcessType -string Interactive "$stage/new.plist"
 plutil -insert StandardErrorPath -string "$log" "$stage/new.plist"
 plutil -lint -s "$stage/new.plist"
 
+# One installation at a time: two could undo each other. The lock ends with this script.
+exec 9>"${TMPDIR:-/tmp}/sphragis-install.lock"
+if ! perl -MFcntl=:flock -e 'open(F, ">&=", 9) && flock(F, LOCK_EX | LOCK_NB) or exit 1'; then
+	echo "Another installation is running: try again when it is done." >&2
+	exit 1
+fi
+
 start() {
 	local message=
 	# bootout returns before the old copy is gone, so the first try can fail.
