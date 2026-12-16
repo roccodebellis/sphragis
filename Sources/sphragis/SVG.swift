@@ -44,30 +44,23 @@ final class SVG: NSObject, XMLParserDelegate {
 	/// Paths drawn in opposite directions would cancel out where they overlap. Only then are they
 	/// normalised, because that also moves the point where each outline starts to be traced.
 	private func combined() -> CGPath {
-		let areas = paths.map(SVG.signedArea)
+		let areas = paths.map(SVG.direction)
 		let mixed = areas.contains { $0 > 0 } && areas.contains { $0 < 0 }
 		let all = CGMutablePath()
 		paths.forEach { all.addPath(mixed ? $0.normalized(using: .winding) : $0) }
 		return all
 	}
 
-	private static func signedArea(_ path: CGPath) -> CGFloat {
-		var area: CGFloat = 0, start = CGPoint.zero, at = CGPoint.zero
-		path.applyWithBlock { pointer in
-			let e = pointer.pointee
-			let next: CGPoint
-			switch e.type {
-			case .moveToPoint: start = e.points[0]; at = start; return
-			case .closeSubpath: next = start
-			case .addLineToPoint: next = e.points[0]
-			case .addQuadCurveToPoint: next = e.points[1]
-			case .addCurveToPoint: next = e.points[2]
-			@unknown default: return
-			}
-			area += at.x * next.y - next.x * at.y
-			at = next
-		}
-		return area
+	/// Positive or negative after the direction of the largest contour: the others are its holes.
+	private static func direction(_ path: CGPath) -> CGFloat {
+		let side = max(path.boundingBoxOfPath.width, path.boundingBoxOfPath.height)
+		return Mark.split(path.flattened(threshold: side / 500)).map(signedArea).max { abs($0) < abs($1) } ?? 0
+	}
+
+	private static func signedArea(_ contour: CGPath) -> CGFloat {
+		var points: [CGPoint] = []
+		contour.applyWithBlock { if $0.pointee.type != .closeSubpath { points.append($0.pointee.points[0]) } }
+		return zip(points, points.dropFirst() + points.prefix(1)).reduce(0) { $0 + $1.0.x * $1.1.y - $1.1.x * $1.0.y }
 	}
 
 	func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?,

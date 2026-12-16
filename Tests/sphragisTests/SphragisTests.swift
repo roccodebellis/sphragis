@@ -94,10 +94,15 @@ final class SphragisTests: XCTestCase {
 		XCTAssertFalse(try covers("<path d='\(outer)\(opposite)'/>"))
 		XCTAssertFalse(try covers("<g fill-rule='evenodd'><path d='\(outer)\(same)'/></g>"), "inherited rule")
 		XCTAssertTrue(try covers("<path d='\(outer)'/><path d='\(opposite)'/>"), "two paths never cancel out")
+		// Two half circles make a disc: with end points alone its direction cannot be told.
+		let disc = "M10 15A5 5 0 0 0 20 15A5 5 0 0 0 10 15Z"
+		XCTAssertTrue(try covers("<path d='\(outer)'/><path d='\(disc)'/>"), "curves count")
+		XCTAssertTrue(try covers("<path d='\(outer)M1 1V3H3V1Z'/><path d='\(opposite)M11 11H12V12H11Z'/>"), "holes do not")
 	}
 
 	func testOddFilesAreRefused() {
 		XCTAssertTrue(message(#"{"mark":{"svg":"/dev/zero"}}"#).contains("cannot read"))
+		XCTAssertTrue(message(#"{"mark":{"text":"A","font":"~/../../dev/zero.ttf"}}"#).contains("cannot read"))
 		XCTAssertTrue(message("{\"mark\":{\"text\":\"\(String(repeating: "A", count: 21))\"}}").contains("longer than 20"))
 	}
 

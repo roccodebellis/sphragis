@@ -52,10 +52,8 @@ if [ -f "$bin" ] && [ -f "$agent" ]; then
 	cp -p "$agent" "$stage/old.plist"
 fi
 launchctl bootout "$domain/$label" 2>/dev/null || true
-install -m 700 "$stage/new" "$bin"
-install -m 600 "$stage/new.plist" "$agent"
 
-if ! start; then
+if ! { install -m 700 "$stage/new" "$bin" && install -m 600 "$stage/new.plist" "$agent" && start; }; then
 	launchctl bootout "$domain/$label" 2>/dev/null || true
 	if [ -f "$stage/old" ]; then
 		install -m 700 "$stage/old" "$bin"

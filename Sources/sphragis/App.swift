@@ -202,8 +202,9 @@ final class App: NSObject, NSApplicationDelegate {
 		}
 		guard let view = intros.first?.window.contentView else { return }
 		setMarks(hidden: true)
-		// The intro leaves the screen even if no frame is ever delivered.
-		deadline = Timer.scheduledTimer(withTimeInterval: seconds + 0.5, repeats: false) { [weak self] _ in self?.finish() }
+		// The intro leaves the screen even if no frame is ever delivered, and after an unlock within two seconds.
+		let limit = intro == .unlock ? min(seconds + 0.5, 2) : seconds + 0.5
+		deadline = Timer.scheduledTimer(withTimeInterval: limit, repeats: false) { [weak self] _ in self?.finish() }
 		start = 0
 		link = view.displayLink(target: self, selector: #selector(tick))
 		link!.add(to: .main, forMode: .common)
