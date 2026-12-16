@@ -25,6 +25,7 @@ Or use a drawing:
 
 The SVG may contain only filled `<path>` elements, in groups or not. When you export it, convert text,
 shapes and strokes to paths and flatten transforms. Its colours are ignored: the mark has one colour.
+The limits are 1 MB, 200 paths and 200 separate outlines.
 
 A mark about as wide as it is tall looks best. In the menu bar a wider one is made smaller, to fit in
 20 points.

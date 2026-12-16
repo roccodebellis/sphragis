@@ -41,33 +41,16 @@ final class SVG: NSObject, XMLParserDelegate {
 		return try Mark(svg.combined().copy(using: &flip)!)
 	}
 
-	/// Paths drawn in opposite directions would cancel out where they overlap. Only then are they
-	/// normalised, because that also moves the point where each outline starts to be traced.
-	private func combined() -> CGPath {
-		let areas = paths.map(SVG.signedArea)
-		let mixed = areas.contains { $0 > 0 } && areas.contains { $0 < 0 }
+	/// Added up as they are, paths drawn in opposite directions would cancel out where they overlap.
+	/// They are merged only if they can overlap, because merging moves the point each outline starts from.
+	private func combined() throws -> CGPath {
+		guard paths.count <= 200 else { throw MarkError("the SVG has \(paths.count) paths, and the limit is 200") }
+		let boxes = paths.map(\.boundingBoxOfPath)
+		let overlap = boxes.indices.contains { i in boxes[..<i].contains { $0.intersects(boxes[i]) } }
+		if overlap { return paths.dropFirst().reduce(paths[0].normalized()) { $0.union($1) } }
 		let all = CGMutablePath()
-		paths.forEach { all.addPath(mixed ? $0.normalized(using: .winding) : $0) }
+		paths.forEach { all.addPath($0) }
 		return all
-	}
-
-	private static func signedArea(_ path: CGPath) -> CGFloat {
-		var area: CGFloat = 0, start = CGPoint.zero, at = CGPoint.zero
-		path.applyWithBlock { pointer in
-			let e = pointer.pointee
-			let next: CGPoint
-			switch e.type {
-			case .moveToPoint: start = e.points[0]; at = start; return
-			case .closeSubpath: next = start
-			case .addLineToPoint: next = e.points[0]
-			case .addQuadCurveToPoint: next = e.points[1]
-			case .addCurveToPoint: next = e.points[2]
-			@unknown default: return
-			}
-			area += at.x * next.y - next.x * at.y
-			at = next
-		}
-		return area
 	}
 
 	func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?,

@@ -30,6 +30,13 @@ plutil -insert ProcessType -string Interactive "$stage/new.plist"
 plutil -insert StandardErrorPath -string "$log" "$stage/new.plist"
 plutil -lint -s "$stage/new.plist"
 
+# One installation at a time: two could undo each other. The lock ends with this script.
+exec 9>"${TMPDIR:-/tmp}/sphragis-install.lock"
+if ! perl -MFcntl=:flock -e 'open(F, ">&=", 9) && flock(F, LOCK_EX | LOCK_NB) or exit 1'; then
+	echo "Another installation is running: try again when it is done." >&2
+	exit 1
+fi
+
 start() {
 	local message=
 	# bootout returns before the old copy is gone, so the first try can fail.
@@ -51,15 +58,17 @@ if [ -f "$bin" ] && [ -f "$agent" ]; then
 	cp -p "$bin" "$stage/old"
 	cp -p "$agent" "$stage/old.plist"
 fi
+# Next to the old files before stopping anything: what can fail fails here, and only renames are left.
+install -m 700 "$stage/new" "$bin.new"
+install -m 600 "$stage/new.plist" "$agent.new"
 launchctl bootout "$domain/$label" 2>/dev/null || true
-install -m 700 "$stage/new" "$bin"
-install -m 600 "$stage/new.plist" "$agent"
 
-if ! start; then
+if ! { mv -f "$bin.new" "$bin" && mv -f "$agent.new" "$agent" && start; }; then
 	launchctl bootout "$domain/$label" 2>/dev/null || true
 	if [ -f "$stage/old" ]; then
-		install -m 700 "$stage/old" "$bin"
-		install -m 600 "$stage/old.plist" "$agent"
+		# Only what changed: a file that could not be replaced may not be writable now either.
+		cmp -s "$stage/old" "$bin" || install -m 700 "$stage/old" "$bin" || echo "Could not restore $bin" >&2
+		cmp -s "$stage/old.plist" "$agent" || install -m 600 "$stage/old.plist" "$agent" || echo "Could not restore $agent" >&2
 		start && echo "The version you had before is running again." >&2
 	fi
 	exit 1

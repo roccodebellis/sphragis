@@ -9,7 +9,8 @@ default in the code.
 - English everywhere in the repository: code, commits, issues, documents.
 - Merge commits only. No AI attribution in commits or pull requests.
 - A decision gets an ADR in `decisions/`. It stays `proposed` until the owner accepts it.
-- The repository stands on its own: do not mention the owner's other projects.
+- The repository stands on its own: do not mention the owner's other projects. Links to
+  the author's site are fine.
 - No dependency, no network, no permission request, no private API.
 
 ## Where things are

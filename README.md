@@ -121,6 +121,10 @@ sat in the middle of a black screen, where the Apple logo sits when a Mac starts
 was a short step to wanting them in the menu bar too, and to make them travel from one place to
 the other.
 
+## Author
+
+Made by [Rocco Debellis](https://roccodebellis.com).
+
 ## License
 
 The code is under the [MIT License](LICENSE). The RD mark in `examples/rd` and `assets/` is the

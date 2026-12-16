@@ -29,6 +29,7 @@ final class App: NSObject, NSApplicationDelegate {
 	private var start = 0.0
 	private var deadline: Timer?
 	private var menuTimer: Timer?
+	private var visibilityTimer: Timer?
 	private var menuSeen = Date()
 	private var presentation: NSKeyValueObservation?
 
@@ -73,6 +74,7 @@ final class App: NSObject, NSApplicationDelegate {
 	}
 
 	@objc private func unlocked() {
+		menuBarMayHaveChanged()
 		if isOnConsole { play(.unlock) }
 	}
 
@@ -129,12 +131,19 @@ final class App: NSObject, NSApplicationDelegate {
 
 	@objc private func menuBarMayHaveChanged() {
 		updateVisibility()
-		// The menu bar slides in and out, so look once more when it has settled.
-		NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(updateVisibility), object: nil)
-		perform(#selector(updateVisibility), with: nil, afterDelay: 0.7)
+		// The menu bar slides in and out, and is not there yet right after an unlock: follow it until it
+		// has settled, or the Apple logo stays uncovered in the meantime.
+		visibilityTimer?.invalidate()
+		let end = Date().addingTimeInterval(1)
+		let timer = Timer(timeInterval: 1 / 30, repeats: true) { [weak self] timer in
+			self?.updateVisibility()
+			if Date() > end { timer.invalidate() }
+		}
+		RunLoop.main.add(timer, forMode: .common)
+		visibilityTimer = timer
 	}
 
-	@objc private func updateVisibility() {
+	private func updateVisibility() {
 		for mark in marks {
 			let visible = MenuBar.isVisible(on: mark.screen)
 			if visible, !mark.window.isVisible { mark.window.orderFrontRegardless() }
@@ -202,8 +211,9 @@ final class App: NSObject, NSApplicationDelegate {
 		}
 		guard let view = intros.first?.window.contentView else { return }
 		setMarks(hidden: true)
-		// The intro leaves the screen even if no frame is ever delivered.
-		deadline = Timer.scheduledTimer(withTimeInterval: seconds + 0.5, repeats: false) { [weak self] _ in self?.finish() }
+		// The intro leaves the screen even if no frame is ever delivered, and after an unlock within two seconds.
+		let limit = intro == .unlock ? min(seconds + 0.5, 2) : seconds + 0.5
+		deadline = Timer.scheduledTimer(withTimeInterval: limit, repeats: false) { [weak self] _ in self?.finish() }
 		start = 0
 		link = view.displayLink(target: self, selector: #selector(tick))
 		link!.add(to: .main, forMode: .common)

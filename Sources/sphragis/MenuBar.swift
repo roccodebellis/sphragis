@@ -6,8 +6,10 @@ enum MenuBar {
 		let hidden: NSApplication.PresentationOptions = [.autoHideMenuBar, .hideMenuBar, .fullScreen]
 		guard NSApp.currentSystemPresentationOptions.isDisjoint(with: hidden) else { return false }
 		let top = (NSScreen.screens.first?.frame.maxY ?? 0) - screen.frame.maxY
+		// After an unlock the bar slides down from above. For its last points the patch, as tall as the bar,
+		// already covers the logo: waiting for the end would show it for a moment.
 		return windows(level: .mainMenuWindow).contains {
-			abs($0.minX - screen.frame.minX) < 1 && abs($0.minY - top) < 1 && $0.width > screen.frame.width / 2
+			abs($0.minX - screen.frame.minX) < 1 && abs($0.minY - top) < 6 && $0.width > screen.frame.width / 2
 		}
 	}
 

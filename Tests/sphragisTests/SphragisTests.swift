@@ -94,10 +94,20 @@ final class SphragisTests: XCTestCase {
 		XCTAssertFalse(try covers("<path d='\(outer)\(opposite)'/>"))
 		XCTAssertFalse(try covers("<g fill-rule='evenodd'><path d='\(outer)\(same)'/></g>"), "inherited rule")
 		XCTAssertTrue(try covers("<path d='\(outer)'/><path d='\(opposite)'/>"), "two paths never cancel out")
+		// Two half circles make a disc: with end points alone its direction cannot be told.
+		let disc = "M10 15A5 5 0 0 0 20 15A5 5 0 0 0 10 15Z"
+		XCTAssertTrue(try covers("<path d='\(outer)'/><path d='\(disc)'/>"), "curves count")
+		XCTAssertTrue(try covers("<path d='\(outer)M1 1V3H3V1Z'/><path d='\(opposite)M11 11H12V12H11Z'/>"), "holes do not")
+		// One path made of separate shapes drawn in both directions, with another path over one of them.
+		let shapes = "M100 0H110V10H100Z M11 1V9H19V1Z M50 1V9H58V1Z"
+		try Data("<svg xmlns='http://www.w3.org/2000/svg'><path d='\(shapes)'/><path d='M13 3H17V7H13Z'/></svg>".utf8).write(to: file)
+		let drawn = try SVG.mark(at: file).path(in: CGRect(x: 0, y: 0, width: 99, height: 10)) // one to one, from x 11
+		XCTAssertTrue(drawn.contains(CGPoint(x: 4, y: 5)), "separate shapes")
 	}
 
 	func testOddFilesAreRefused() {
 		XCTAssertTrue(message(#"{"mark":{"svg":"/dev/zero"}}"#).contains("cannot read"))
+		XCTAssertTrue(message(#"{"mark":{"text":"A","font":"~/../../dev/zero.ttf"}}"#).contains("cannot read"))
 		XCTAssertTrue(message("{\"mark\":{\"text\":\"\(String(repeating: "A", count: 21))\"}}").contains("longer than 20"))
 	}
 

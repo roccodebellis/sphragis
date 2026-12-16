@@ -1,10 +1,15 @@
 import AppKit
 
-/// Reads a small regular file: not a device, a pipe or something huge named by mistake.
-func readSmallFile(_ url: URL) throws -> Data {
+/// Accepts only a regular file of a sensible size: not a device, a pipe or something huge named by mistake.
+func checkFile(_ url: URL, megabytes: Int) throws {
 	let values = try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-	guard values?.isRegularFile == true, let data = try? Data(contentsOf: url) else { throw MarkError("cannot read \(url.path)") }
-	guard data.count <= 1_000_000 else { throw MarkError("\(url.lastPathComponent) is larger than 1 MB") }
+	guard values?.isRegularFile == true, let size = values?.fileSize else { throw MarkError("cannot read \(url.path)") }
+	guard size <= megabytes * 1_000_000 else { throw MarkError("\(url.lastPathComponent) is larger than \(megabytes) MB") }
+}
+
+func readSmallFile(_ url: URL) throws -> Data {
+	try checkFile(url, megabytes: 1)
+	guard let data = try? Data(contentsOf: url) else { throw MarkError("cannot read \(url.path)") }
 	return data
 }
 
@@ -61,6 +66,7 @@ struct Mark {
 		guard let name else { return .systemFont(ofSize: 1000, weight: .heavy) }
 		if ["ttf", "otf", "ttc", "woff2"].contains((name as NSString).pathExtension.lowercased()) {
 			let url = URL(fileURLWithPath: (name as NSString).expandingTildeInPath, relativeTo: folder)
+			try checkFile(url, megabytes: 100) // fonts with Chinese or Japanese are large
 			guard let found = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor], let first = found.first
 			else { throw MarkError("cannot read the font file \(url.path)") }
 			return CTFontCreateWithFontDescriptor(first, 1000, nil) as NSFont
