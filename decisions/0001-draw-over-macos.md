@@ -1,6 +1,6 @@
 # 0001 — Draw over macOS instead of changing it
 
-- **Status**: proposed <!-- proposed | accepted | superseded by NNNN -->
+- **Status**: accepted <!-- proposed | accepted | superseded by NNNN -->
 - **Date**: 2026-12-16
 - **Author**: Rocco Debellis
 
