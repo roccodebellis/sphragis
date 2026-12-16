@@ -1,0 +1,21 @@
+name: ADR proposal
+description: A decision that needs to be recorded
+title: "adr: "
+labels: ["type:adr"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What forces the decision now?
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+  - type: markdown
+    attributes:
+      value: |
+        The ADR itself goes in `decisions/NNNN-title.md` (template inside the folder) via PR.
+        It stays `proposed` until the owner accepts it.

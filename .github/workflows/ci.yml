@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  # No `branches:` filter on purpose: it matches the PR's BASE branch, so a filter would
+  # silently skip these required checks on every stacked PR and leave them "expected" forever.
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read # gitleaks-action lists the PR's commits on pull_request events
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Both job names are required checks in .github/rulesets/protect-main.json: rename them together.
+jobs:
+  checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout (full history, because gitleaks scans commits)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Markdown lint
+        if: ${{ !cancelled() }}
+        uses: DavidAnson/markdownlint-cli2-action@v25
+        with:
+          globs: "**/*.md"
+
+      # Advisory: external links flake for reasons outside this repository.
+      - name: Link check (advisory)
+        if: ${{ !cancelled() }}
+        uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          args: --config lychee.toml --no-progress './**/*.md'
+          fail: false
+        continue-on-error: true
+
+      - name: YAML lint
+        if: ${{ !cancelled() }}
+        run: |
+          pip install --quiet yamllint
+          yamllint -d "{extends: relaxed, rules: {line-length: disable}}" .
+
+      - name: Shell lint
+        if: ${{ !cancelled() }}
+        run: shellcheck scripts/*.sh .githooks/*
+
+      - name: ADR numbering coherence
+        if: ${{ !cancelled() }}
+        run: |
+          dups=$(find decisions -name '[0-9][0-9][0-9][0-9]-*.md' -exec basename {} \; | cut -c1-4 | sort | uniq -d)
+          if [ -n "$dups" ]; then
+            echo "::error::Duplicate ADR numbers: $dups"
+            exit 1
+          fi
+
+      - name: Gitleaks (secret scanning)
+        if: ${{ !cancelled() }}
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build:
+    name: Build and test
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift build -c release
+      - run: swift test
+      - name: Draw the examples
+        run: |
+          for example in examples/*/; do
+            .build/release/sphragis check --config "$example/config.json"
+            .build/release/sphragis frames login "$RUNNER_TEMP/$(basename "$example")" --config "$example/config.json"
+          done

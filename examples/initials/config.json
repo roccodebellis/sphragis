@@ -1,0 +1,6 @@
+{
+  "mark": { "text": "M&K", "font": "Didot-Bold" },
+  "colors": { "mark": "#f2c14e", "background": "#14213d", "desktop": "#14213d" },
+  "login": "fill",
+  "unlock": "fly"
+}

@@ -1,0 +1,25 @@
+name: Bug
+description: Something is broken or lying
+title: "bug: "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Include the macOS version, the Mac model and your configuration file.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Include exact output or a screenshot.
+    validations:
+      required: true

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Pre-commit hook — local secret scanning.
+# Enable once per clone: git config core.hooksPath .githooks
+# Does not block when gitleaks is not installed (the CI security scan stays the safety net).
+
+if command -v gitleaks >/dev/null 2>&1; then
+  echo "[pre-commit] gitleaks protect --staged ..."
+  gitleaks protect --staged --redact -v
+  status=$?
+  if [ $status -ne 0 ]; then
+    echo ""
+    echo "❌ [pre-commit] gitleaks found possible secrets in the staged files."
+    echo "   Remove the secret (or mark a false positive with 'gitleaks:allow' at end of line) and retry."
+    echo "   Conscious bypass (discouraged): git commit --no-verify"
+    exit $status
+  fi
+else
+  echo "⚠️  [pre-commit] gitleaks not installed — local scan skipped (CI will run it anyway)."
+  echo "   Install without admin rights: download the binary from https://github.com/gitleaks/gitleaks/releases into ~/bin"
+fi
+
+exit 0

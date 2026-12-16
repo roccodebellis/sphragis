@@ -1,0 +1,15 @@
+# lychee configuration — the link check in .github/workflows/ci.yml.
+#
+# The link check is ADVISORY: it reports, it never blocks. That makes an unexplained
+# exclusion worse than a red link — a muted link is invisible forever, a reported one is
+# merely noisy. Rule for this file: every entry states WHY, and "why" is a fact about the
+# target, never "it was failing". If a link is genuinely broken, fix the document instead.
+#
+# Excluded links are still counted under "Excluded" in the run summary, so the size of
+# this list stays visible.
+
+exclude = [
+  # Add entries here with a reason, e.g. a private sibling repository the CI token cannot
+  # see (GitHub answers 404 to tokens without access), or a site that serves 403 to
+  # non-browser clients while being alive in a browser.
+]

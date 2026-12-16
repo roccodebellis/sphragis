@@ -1,0 +1,16 @@
+# Build output
+.build/
+
+# OS noise
+.DS_Store
+
+# Local environment and logs
+.env
+*.log
+
+# Xcode and Swift Package Manager: per-user state
+xcuserdata/
+.swiftpm/
+
+# Exported animation frames
+/frames/

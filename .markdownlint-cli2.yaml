@@ -1,0 +1,30 @@
+# markdownlint-cli2 config.
+# The markdownlint step in ci.yml is a REAL gate: it fails the build. This file is therefore
+# honest about which rules are binding — it disables the ones that clash with the house style
+# (prose rich in tables/emoji/URLs) and keeps the ones that carry structural or a11y meaning.
+config:
+  # Line length: docs have long lines (tables, URLs, prose) → off.
+  MD013: false
+  # Inline HTML allowed (e.g. <br>, <details>, <kbd>).
+  MD033: false
+  # Bare URLs allowed: they appear in link tables.
+  MD034: false
+  # Same heading text allowed when not siblings.
+  MD024:
+    siblings_only: true
+  # The first element does not have to be an H1 (some docs open with a blockquote).
+  MD041: false
+  # Bold used as a micro-heading is tolerated.
+  MD036: false
+  # A YAML front-matter `title:` does not count as the document's H1.
+  MD025:
+    front_matter_title: ""
+  # Emphasis marker pinned to `*` so generated blocks never depend on surrounding prose.
+  MD049:
+    style: asterisk
+  # Table pipe padding is cosmetic only — off.
+  MD060: false
+# Rules deliberately kept active: MD045 (image alt text, a11y), MD040 (language on code
+# fences), MD022/MD031/MD032 (structural spacing).
+ignores:
+  - ".build"

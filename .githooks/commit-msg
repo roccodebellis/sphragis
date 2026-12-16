@@ -1,0 +1,16 @@
+#!/bin/sh
+# commit-msg hook — strips AI-attribution lines from the commit message.
+# Enable once per clone: git config core.hooksPath .githooks (make setup does it).
+# Commits carry no "Co-Authored-By: <AI>" trailer and no "Generated with <tool>" footer:
+# the owner's rule. This hook removes whatever a tool adds by default.
+
+msg="$1"
+pattern='^[[:space:]]*(co-authored-by:.*(claude|anthropic)|(🤖[[:space:]]*)?generated with \[?claude code)'
+
+if grep -qiE "$pattern" "$msg"; then
+  grep -viE "$pattern" "$msg" | awk 'NF { if (blank) print ""; blank = 0; print; next } { blank = 1 }' > "$msg.tmp" \
+    && mv "$msg.tmp" "$msg"
+  echo "[commit-msg] removed AI-attribution lines from the commit message."
+fi
+
+exit 0
