@@ -41,26 +41,16 @@ final class SVG: NSObject, XMLParserDelegate {
 		return try Mark(svg.combined().copy(using: &flip)!)
 	}
 
-	/// Paths drawn in opposite directions would cancel out where they overlap. Only then are they
-	/// normalised, because that also moves the point where each outline starts to be traced.
-	private func combined() -> CGPath {
-		let areas = paths.map(SVG.direction)
-		let mixed = areas.contains { $0 > 0 } && areas.contains { $0 < 0 }
+	/// Added up as they are, paths drawn in opposite directions would cancel out where they overlap.
+	/// They are merged only if they can overlap, because merging moves the point each outline starts from.
+	private func combined() throws -> CGPath {
+		guard paths.count <= 200 else { throw MarkError("the SVG has \(paths.count) paths, and the limit is 200") }
+		let boxes = paths.map(\.boundingBoxOfPath)
+		let overlap = boxes.indices.contains { i in boxes[..<i].contains { $0.intersects(boxes[i]) } }
+		if overlap { return paths.dropFirst().reduce(paths[0].normalized()) { $0.union($1) } }
 		let all = CGMutablePath()
-		paths.forEach { all.addPath(mixed ? $0.normalized(using: .winding) : $0) }
+		paths.forEach { all.addPath($0) }
 		return all
-	}
-
-	/// Positive or negative after the direction of the largest contour: the others are its holes.
-	private static func direction(_ path: CGPath) -> CGFloat {
-		let side = max(path.boundingBoxOfPath.width, path.boundingBoxOfPath.height)
-		return Mark.split(path.flattened(threshold: side / 500)).map(signedArea).max { abs($0) < abs($1) } ?? 0
-	}
-
-	private static func signedArea(_ contour: CGPath) -> CGFloat {
-		var points: [CGPoint] = []
-		contour.applyWithBlock { if $0.pointee.type != .closeSubpath { points.append($0.pointee.points[0]) } }
-		return zip(points, points.dropFirst() + points.prefix(1)).reduce(0) { $0 + $1.0.x * $1.1.y - $1.1.x * $1.0.y }
 	}
 
 	func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?,

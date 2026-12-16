@@ -51,13 +51,17 @@ if [ -f "$bin" ] && [ -f "$agent" ]; then
 	cp -p "$bin" "$stage/old"
 	cp -p "$agent" "$stage/old.plist"
 fi
+# Next to the old files before stopping anything: what can fail fails here, and only renames are left.
+install -m 700 "$stage/new" "$bin.new"
+install -m 600 "$stage/new.plist" "$agent.new"
 launchctl bootout "$domain/$label" 2>/dev/null || true
 
-if ! { install -m 700 "$stage/new" "$bin" && install -m 600 "$stage/new.plist" "$agent" && start; }; then
+if ! { mv -f "$bin.new" "$bin" && mv -f "$agent.new" "$agent" && start; }; then
 	launchctl bootout "$domain/$label" 2>/dev/null || true
 	if [ -f "$stage/old" ]; then
-		install -m 700 "$stage/old" "$bin"
-		install -m 600 "$stage/old.plist" "$agent"
+		# Only what changed: a file that could not be replaced may not be writable now either.
+		cmp -s "$stage/old" "$bin" || install -m 700 "$stage/old" "$bin" || echo "Could not restore $bin" >&2
+		cmp -s "$stage/old.plist" "$agent" || install -m 600 "$stage/old.plist" "$agent" || echo "Could not restore $agent" >&2
 		start && echo "The version you had before is running again." >&2
 	fi
 	exit 1

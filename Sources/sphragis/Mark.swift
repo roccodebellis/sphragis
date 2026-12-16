@@ -76,7 +76,7 @@ struct Mark {
 		return font
 	}
 
-	static func split(_ path: CGPath) -> [CGPath] {
+	private static func split(_ path: CGPath) -> [CGPath] {
 		var parts: [CGMutablePath] = []
 		path.applyWithBlock { pointer in
 			let e = pointer.pointee
